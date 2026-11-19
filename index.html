@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<title>Statistical Independence: Chi-square Test</title>
+<style>
+  :root { --g900:#0b3d2e; --g700:#12805c; --g500:#22b07d; --g300:#8fdcb8; --g100:#e3f6ec; --g50:#f2fbf6; --ink:#12302a; --mut:#5b7a6f; --acc:#f08a24; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Poppins', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif; background: linear-gradient(180deg, var(--g100) 0, var(--g50) 340px, #f7fcf9 100%); color: var(--ink); margin: 0; padding: 18px 14px 60px; line-height: 1.6; }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 1.6rem; font-weight: 700; color: #fff; background: linear-gradient(120deg, var(--g900), var(--g700) 60%, var(--g500)); padding: 22px 22px; margin: 8px 0 12px; line-height: 1.3; border-radius: 16px; box-shadow: 0 6px 18px rgba(18,128,92,.25); }
+  .sub { color: var(--mut); font-size: 0.92rem; margin: 0 0 8px; }
+  .box { border: 1px solid var(--g300); border-top: 5px solid var(--g500); background: #fff; padding: 18px; margin: 22px 0; border-radius: 14px; box-shadow: 0 4px 14px rgba(18,128,92,.08); }
+  .box:nth-of-type(even) { border-top-color: var(--g700); }
+  .box h2 { font-size: 1.15rem; font-weight: 600; color: var(--g700); padding-bottom: 8px; margin: 0 0 14px; border-bottom: 2px dashed var(--g300); }
+  h3 { font-size: 0.98rem; font-weight: 600; color: var(--g900); margin: 20px 0 8px; }
+  label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--g700); margin: 14px 0 5px; }
+  select, input { width: 100%; border: 1.5px solid var(--g300); padding: 10px 12px; font-family: inherit; font-size: 0.92rem; background: var(--g50); color: var(--ink); border-radius: 10px; }
+  select:focus, input:focus { outline: none; border-color: var(--g500); box-shadow: 0 0 0 3px rgba(34,176,125,.2); }
+  button { background: linear-gradient(120deg, var(--g700), var(--g500)); color: #fff; border: none; padding: 11px 20px; font-family: inherit; font-weight: 600; font-size: 0.88rem; cursor: pointer; border-radius: 999px; box-shadow: 0 3px 8px rgba(18,128,92,.3); }
+  button:hover { filter: brightness(1.08); }
+  .row { margin-top: 18px; }
+  canvas { display: block; width: 100%; border: 1px solid var(--g300); background: var(--g50); border-radius: 10px; }
+  .cap { color: var(--mut); font-size: 0.8rem; margin: 6px 0 0; }
+  pre.report { border: 1px solid var(--g300); border-left: 5px solid var(--g500); padding: 12px; white-space: pre-wrap; word-break: break-word; font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace; font-size: 0.78rem; line-height: 1.55; margin: 8px 0 0; background: var(--g50); border-radius: 10px; }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.8rem; margin: 10px 0; border: 1px solid var(--g300); border-radius: 10px; overflow: hidden; }
+  th, td { border-bottom: 1px solid var(--g100); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--g700); color: #fff; font-weight: 600; }
+  tr:nth-child(even) td { background: var(--g50); }
+  .wrap { overflow-x: auto; }
+  p, li { font-size: 0.93rem; }
+  strong { color: var(--g700); }
+  ul { padding-left: 20px; }
+  .eq { background: var(--g50); border-left: 4px solid var(--g500); border-radius: 8px; padding: 8px 14px; margin: 8px 0; font-size: 0.95rem; overflow-x: auto; }
+  pre.code { background: var(--g900); color: #d9f7e8; border-radius: 12px; padding: 14px 16px; font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace; font-size: 0.78rem; line-height: 1.55; overflow-x: auto; margin: 10px 0; }
+  .two { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  @media (min-width: 760px) { .two { grid-template-columns: 1fr 1fr; gap: 16px; } }
+  .wrap td, .wrap th { white-space: nowrap; }
+  table.mini { font-size: 0.78rem; margin: 6px 0; }
+  table.mini th, table.mini td { padding: 5px 7px; }
+  input.cell { width: 80px; padding: 6px 8px; font-size: 0.85rem; border-radius: 8px; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Statistical Independence: the Chi-square Test</h1>
+<p class="sub">Contingency table, marginal and conditional frequencies, expected frequencies under independence, chi-square statistic and p-value.</p>
+
+<section class="box">
+  <h2>1. Data and question</h2>
+  <p>The main dataset is the Titanic passenger list (2,201 people on board). For each person we have the travel class X (Crew, 1st, 2nd, 3rd) and whether the person survived F (Died, Survived). The question is whether travel class and survival are statistically independent.</p>
+  <p>I also use three more datasets in the tool below: survival by sex (Titanic, 2,201 people), and two <em>simulated</em> sets of 600 attacks on three operating systems with outcome Blocked or Success. In the first the probability of success is 0.3 for every system (independent by construction), in the second it is 0.45, 0.20 and 0.30, so the variables are dependent by construction. They are useful to see what the test does when the answer is known.</p>
+</section>
+
+<section class="box">
+  <h2>2. Theory</h2>
+  <h3>Independence in probability</h3>
+  <p>Two events A and B are independent if P(A &cap; B) = P(A) &middot; P(B), which is the same as P(A | B) = P(A): knowing B does not change the probability of A. Two discrete random variables X and F are independent if this holds for every pair of values:</p>
+  <div class="eq">P(X = x, F = f) = P(X = x) &middot; P(F = f) for all x, f.</div>
+  <h3>Independence in statistics</h3>
+  <p>In a sample the probabilities are replaced by relative frequencies. Let O<sub>ij</sub> be the number of observations with X = i and F = j, let R<sub>i</sub> and C<sub>j</sub> be the row and column totals (the marginal frequencies) and N the total. Independence means that the joint relative frequency is the product of the marginal ones, O<sub>ij</sub>/N = (R<sub>i</sub>/N)(C<sub>j</sub>/N), or equivalently that all <strong>conditional</strong> distributions are equal: the distribution of F inside each row (O<sub>ij</sub>/R<sub>i</sub>) is the same as the marginal distribution of F (C<sub>j</sub>/N). The expected frequencies under independence are therefore</p>
+  <div class="eq">E<sub>ij</sub> = R<sub>i</sub> C<sub>j</sub> / N.</div>
+  <h3>The chi-square test</h3>
+  <p>The null hypothesis H<sub>0</sub> is that X and F are independent. The statistic compares observed and expected counts:</p>
+  <div class="eq">&chi;&sup2; = &Sigma;<sub>i,j</sub> (O<sub>ij</sub> &minus; E<sub>ij</sub>)&sup2; / E<sub>ij</sub>,&nbsp;&nbsp; df = (r &minus; 1)(c &minus; 1).</div>
+  <p>If H<sub>0</sub> is true and the expected counts are not too small (the usual rule is E<sub>ij</sub> &ge; 5), &chi;&sup2; has approximately a chi-square distribution with df degrees of freedom. The p-value is P(&chi;&sup2;<sub>df</sub> &ge; observed value), and H<sub>0</sub> is rejected if it is below the significance level &alpha; (here 0.05), or equivalently if &chi;&sup2; exceeds the critical value. Because the p-value also depends on N, I add Cramér's V = &radic;(&chi;&sup2; / (N &middot; min(r &minus; 1, c &minus; 1))), a number between 0 and 1 that measures the strength of the association.</p>
+</section>
+
+<section class="box">
+  <h2>3. Code</h2>
+  <p>The table is built from the list of pairs (x, f) with a counter, and everything else follows from the table. The p-value uses scipy.</p>
+<pre class="code">from collections import Counter
+import numpy as np
+from scipy import stats
+
+def analyse(pairs):                                  # pairs = [(x, f), ...]
+    rows = sorted({x for x, _ in pairs}); cols = sorted({f for _, f in pairs})
+    cnt = Counter(pairs)
+    O = np.array([[cnt[(r, c)] for c in cols] for r in rows], float)   # contingency table
+    N, R, C = O.sum(), O.sum(axis=1), O.sum(axis=0)                    # total, marginals
+    cond_row = O / R[:, None]                         # P(F | X): each row sums to 1
+    cond_col = O / C[None, :]                         # P(X | F): each column sums to 1
+    E = np.outer(R, C) / N                            # expected under independence
+    chi2 = ((O - E) ** 2 / E).sum()
+    df = (len(rows) - 1) * (len(cols) - 1)
+    p = stats.chi2.sf(chi2, df)                       # p-value
+    V = np.sqrt(chi2 / (N * (min(len(rows), len(cols)) - 1)))   # Cramer's V
+    return O, E, chi2, df, p, V</pre>
+  <p>I checked this function against scipy.stats.chi2_contingency (without continuity correction) on all four datasets, and the statistic, the p-value and the degrees of freedom agree. For the Titanic class table it gives &chi;&sup2; = 190.4 with 3 degrees of freedom, which is also the value reported in an independent web example of the same table (R, chisq.test).</p>
+</section>
+
+<section class="box">
+  <h2>4. Tool: contingency table and test</h2>
+  <label for="ds">Dataset</label>
+  <select id="ds">
+    <option value="titanic_class">Titanic: class and survival</option>
+    <option value="titanic_sex">Titanic: sex and survival</option>
+    <option value="sim_independent">Simulated attacks: independent</option>
+    <option value="sim_dependent">Simulated attacks: dependent</option>
+    <option value="custom">My own table (edit the counts)</option>
+  </select>
+  <div id="custombox" hidden>
+    <label for="nr">Number of rows</label>
+    <input id="nr" type="number" min="2" max="5" value="2">
+    <label for="nc">Number of columns</label>
+    <input id="nc" type="number" min="2" max="5" value="2">
+  </div>
+  <h3>Observed counts</h3>
+  <div class="wrap" id="grid"></div>
+  <p class="cap">The counts can be edited in every dataset. Press Compute after a change.</p>
+  <div class="row"><button id="go">Compute</button></div>
+  <p class="cap" id="msg"></p>
+
+  <div id="out">
+    <h3>Frequencies</h3>
+    <div class="two">
+      <div id="t_obs"></div>
+      <div id="t_joint"></div>
+      <div id="t_crow"></div>
+      <div id="t_ccol"></div>
+    </div>
+    <h3>Expected frequencies and chi-square contributions</h3>
+    <div class="two">
+      <div id="t_exp"></div>
+      <div id="t_con"></div>
+    </div>
+    <p class="cap">In the contribution table, &#9650; means more observations than expected under independence and &#9660; fewer. The darker the cell, the larger its contribution to &chi;&sup2;.</p>
+    <h3>Test result</h3>
+    <pre class="report" id="rep"></pre>
+    <h3>Distribution of the second variable inside each row</h3>
+    <canvas id="cv" role="img" aria-label="Stacked bars of the conditional distribution in each row"></canvas>
+    <p class="cap">Each bar is a conditional distribution P(F | X = row). The last bar is the marginal distribution of F. If the variables were independent, all bars would look the same.</p>
+  </div>
+</section>
+
+<section class="box">
+  <h2>5. Results for the four datasets</h2>
+  <div class="wrap"><table><tr><th>Dataset</th><th>N</th><th>Table</th><th>&chi;&sup2;</th><th>df</th><th>Critical value</th><th>p-value</th><th>V</th><th>Decision</th></tr>
+<tr><td>Titanic: class and survival</td><td>2,201</td><td>4 &times; 2</td><td>190.40</td><td>3</td><td>7.81</td><td>5.0 &times; 10<sup>-41</sup></td><td>0.29</td><td>dependent</td></tr>
+<tr><td>Titanic: sex and survival</td><td>2,201</td><td>2 &times; 2</td><td>456.87</td><td>1</td><td>3.84</td><td>2.3 &times; 10<sup>-101</sup></td><td>0.46</td><td>dependent</td></tr>
+<tr><td>Simulated attacks, independent</td><td>600</td><td>3 &times; 2</td><td>4.60</td><td>2</td><td>5.99</td><td>0.10</td><td>0.09</td><td>independence not rejected</td></tr>
+<tr><td>Simulated attacks, dependent</td><td>600</td><td>3 &times; 2</td><td>32.45</td><td>2</td><td>5.99</td><td>9.0 &times; 10<sup>-8</sup></td><td>0.23</td><td>dependent</td></tr>
+</table></div>
+  <p class="cap">&alpha; = 0.05. V is Cramér's V. The p-values come from the chi-square distribution with the degrees of freedom shown, without continuity correction.</p>
+</section>
+
+<section class="box">
+  <h2>6. Interpretation</h2>
+  <ul>
+    <li><strong>Titanic, class and survival.</strong> Overall 32.3% of the people survived, but the conditional frequencies are very different by class: 24.0% of the crew, 62.5% of first class, 41.4% of second class and 25.2% of third class. If the variables were independent all four rows would be close to 32.3%. The statistic is &chi;&sup2; = 190.4 with 3 degrees of freedom, far above the critical value 7.81, and the p-value is about 5 &times; 10<sup>&minus;41</sup>. We reject independence: class and survival are <strong>statistically dependent</strong>. Cramér's V = 0.29 is a small to moderate association, so the dependence is not only detectable but also of some practical size. The largest contributions are for first-class survivors (203 observed against 105 expected, contribution 91.5) and first-class deaths (122 against 220, contribution 43.7), then the crew survivors (212 against 286) and the third-class survivors (178 against 228).</li>
+    <li><strong>Titanic, sex and survival.</strong> The dependence is even stronger: 21.2% of the men and 73.2% of the women survived, &chi;&sup2; = 456.9 with 1 degree of freedom, V = 0.46.</li>
+    <li><strong>Simulated attacks.</strong> In the independent set the success rates are close to each other for the three systems and &chi;&sup2; = 4.60 (2 degrees of freedom) with p = 0.10, so the test does not reject independence, as it should. In the dependent set it gives &chi;&sup2; = 32.5 and p = 9 &times; 10<sup>&minus;8</sup>, so it detects the difference in success rates. Note that &ldquo;not rejected&rdquo; does not prove independence: it only says that the data do not give enough evidence against it.</li>
+  </ul>
+
+  <h3>Association is not causality</h3>
+  <ul>
+    <li>The test only says that the distribution of survival changes with class. It does not say that the class <em>caused</em> the difference, and it does not tell the direction of an effect. Chi-square is symmetric in the two variables.</li>
+    <li>On the Titanic, class is mixed up with other variables (sex, age, the position of the cabins, access to the lifeboats, the &ldquo;women and children first&rdquo; rule). For example, the crew was almost entirely male, which already lowers its survival rate. The class table cannot separate these effects, and a third variable (a confounder) can create or hide an association.</li>
+    <li>With a large N even a very small difference gives a tiny p-value, so the p-value should be read together with an effect size such as V. Also, the Titanic data are the whole list of the people on board and not a random sample, so the p-value is a measure of how unusual the pattern is compared with a random assignment, and not the usual inference on a population.</li>
+    <li>To show causality we need more than a test: an experiment with random assignment, or a model that controls for the confounders (for example a logistic regression with class, sex and age).</li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const PRE = {"titanic_class": {"rows": ["Crew", "1st", "2nd", "3rd"], "cols": ["Died", "Survived"], "O": [[673, 212], [122, 203], [167, 118], [528, 178]]}, "titanic_sex": {"rows": ["Male", "Female"], "cols": ["Died", "Survived"], "O": [[1364, 367], [126, 344]]}, "sim_independent": {"rows": ["Windows", "Linux", "macOS"], "cols": ["Blocked", "Success"], "O": [[220, 83], [133, 52], [92, 20]]}, "sim_dependent": {"rows": ["Windows", "Linux", "macOS"], "cols": ["Blocked", "Success"], "O": [[176, 127], [144, 41], [92, 20]]}};
+const PAL = ['#12805c', '#f08a24', '#6aa84f', '#e8590c', '#8a6d00'];
+
+/* ---------- chi-square distribution ---------- */
+function lgamma(x) {
+  const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t);
+  let s = 1.000000000190015;
+  for (let j = 0; j < 6; j++) s += c[j] / ++y;
+  return -t + Math.log(2.5066282746310005 * s / x);
+}
+function gammaQ(a, x) {                       // regularized upper incomplete gamma Q(a, x)
+  if (x <= 0) return 1;
+  const gln = lgamma(a);
+  if (x < a + 1) {
+    let ap = a, sum = 1 / a, del = sum;
+    for (let n = 0; n < 500; n++) { ap++; del *= x / ap; sum += del; if (Math.abs(del) < Math.abs(sum) * 1e-16) break; }
+    return Math.max(0, 1 - sum * Math.exp(-x + a * Math.log(x) - gln));
+  }
+  let b = x + 1 - a, c = 1 / 1e-300, d = 1 / b, h = d;
+  for (let i = 1; i < 500; i++) {
+    const an = -i * (i - a); b += 2;
+    d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300;
+    c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300;
+    d = 1 / d; const del = d * c; h *= del;
+    if (Math.abs(del - 1) < 1e-16) break;
+  }
+  return Math.exp(-x + a * Math.log(x) - gln) * h;
+}
+const chi2sf = (x, df) => gammaQ(df / 2, x / 2);
+function chi2crit(df, alpha) {
+  let lo = 0, hi = 2000;
+  for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (chi2sf(m, df) > alpha) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+
+/* ---------- formatting ---------- */
+const f0 = v => String(Math.round(v));
+const f1 = v => v.toFixed(1);
+const pc = v => (100 * v).toFixed(1) + '%';
+function pfmt(p) {
+  if (p === 0) return '< 1e-300';
+  if (p < 1e-4) return p.toExponential(2);
+  return p.toPrecision(3);
+}
+function tbl(title, rows, cols, M, fmt, opts) {
+  opts = opts || {};
+  let h = '<table class="mini"><tr><th>' + title + '</th>' + cols.map(c => '<th>' + c + '</th>').join('') + (opts.rowTot ? '<th>Total</th>' : '') + '</tr>';
+  rows.forEach((r, i) => {
+    h += '<tr><td><b>' + r + '</b></td>' + M[i].map((v, j) => '<td' + (opts.style ? ' style="' + opts.style(i, j, v) + '"' : '') + '>' + fmt(v, i, j) + '</td>').join('') + (opts.rowTot ? '<td><b>' + opts.rowTot[i] + '</b></td>' : '') + '</tr>';
+  });
+  if (opts.colTot) h += '<tr><td><b>Total</b></td>' + opts.colTot.map(v => '<td><b>' + v + '</b></td>').join('') + (opts.rowTot ? '<td><b>' + opts.grand + '</b></td>' : '') + '</tr>';
+  return h + '</table>';
+}
+
+/* ---------- editable grid ---------- */
+let state = { rows: [], cols: [] };
+function buildGrid(rows, cols, O) {
+  state = { rows, cols };
+  let h = '<table class="mini"><tr><th></th>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr>';
+  rows.forEach((r, i) => {
+    h += '<tr><td><b>' + r + '</b></td>' + cols.map((c, j) => '<td><input class="cell" type="number" min="0" step="1" data-i="' + i + '" data-j="' + j + '" value="' + O[i][j] + '"></td>').join('') + '</tr>';
+  });
+  $('grid').innerHTML = h + '</table>';
+}
+function loadPreset() {
+  const key = $('ds').value;
+  $('custombox').hidden = key !== 'custom';
+  if (key === 'custom') {
+    const nr = Math.max(2, Math.min(5, Math.round(Number($('nr').value)) || 2)), nc = Math.max(2, Math.min(5, Math.round(Number($('nc').value)) || 2));
+    $('nr').value = nr; $('nc').value = nc;
+    const rows = Array.from({ length: nr }, (_, i) => 'A' + (i + 1)), cols = Array.from({ length: nc }, (_, j) => 'B' + (j + 1));
+    buildGrid(rows, cols, rows.map((_, i) => cols.map((_, j) => 10 + 5 * ((i + j) % 2))));
+  } else {
+    const P = PRE[key];
+    buildGrid(P.rows, P.cols, P.O);
+  }
+  compute();
+}
+function readCounts() {
+  const { rows, cols } = state;
+  const O = rows.map(() => cols.map(() => 0));
+  document.querySelectorAll('input.cell').forEach(el => {
+    let v = Math.round(Number(el.value)); if (!isFinite(v) || v < 0) v = 0;
+    el.value = v; O[+el.dataset.i][+el.dataset.j] = v;
+  });
+  return O;
+}
+
+/* ---------- computation and output ---------- */
+function compute() {
+  const { rows, cols } = state, O = readCounts();
+  const r = rows.length, c = cols.length;
+  const R = O.map(row => row.reduce((a, b) => a + b, 0));
+  const C = cols.map((_, j) => O.reduce((a, row) => a + row[j], 0));
+  const N = R.reduce((a, b) => a + b, 0);
+  if (N === 0 || R.some(v => v === 0) || C.some(v => v === 0)) {
+    $('msg').textContent = 'Every row and every column must have at least one observation.';
+    $('out').style.display = 'none'; return;
+  }
+  $('msg').textContent = ''; $('out').style.display = '';
+  const E = O.map((row, i) => row.map((_, j) => R[i] * C[j] / N));
+  const K = O.map((row, i) => row.map((o, j) => (o - E[i][j]) ** 2 / E[i][j]));
+  const chi2 = K.flat().reduce((a, b) => a + b, 0), df = (r - 1) * (c - 1);
+  const p = chi2sf(chi2, df), crit = chi2crit(df, 0.05), V = Math.sqrt(chi2 / (N * (Math.min(r, c) - 1)));
+  const minE = Math.min(...E.flat()), kmax = Math.max(...K.flat());
+
+  $('t_obs').innerHTML = tbl('Observed', rows, cols, O, f0, { rowTot: R, colTot: C.map(String), grand: N });
+  $('t_joint').innerHTML = tbl('Joint relative freq.', rows, cols, O.map(row => row.map(v => v / N)), pc,
+    { rowTot: R.map(v => pc(v / N)), colTot: C.map(v => pc(v / N)), grand: '100%' });
+  $('t_crow').innerHTML = tbl('P(column | row)', rows, cols, O.map((row, i) => row.map(v => v / R[i])), pc,
+    { rowTot: R.map(() => '100%'), colTot: C.map(v => pc(v / N)), grand: '' });
+  $('t_ccol').innerHTML = tbl('P(row | column)', rows, cols, O.map(row => row.map((v, j) => v / C[j])), pc,
+    { rowTot: R.map(v => pc(v / N)), colTot: C.map(() => '100%'), grand: '' });
+  $('t_exp').innerHTML = tbl('Expected', rows, cols, E, f1, { rowTot: R, colTot: C.map(String), grand: N });
+  $('t_con').innerHTML = tbl('(O − E)² / E', rows, cols, K, (v, i, j) => (O[i][j] >= E[i][j] ? '&#9650; ' : '&#9660; ') + v.toFixed(2),
+    { style: (i, j, v) => 'background: rgba(240,138,36,' + (0.65 * v / kmax).toFixed(2) + ')', rowTot: K.map(row => row.reduce((a, b) => a + b, 0).toFixed(2)), colTot: cols.map((_, j) => K.reduce((a, row) => a + row[j], 0).toFixed(2)), grand: chi2.toFixed(2) });
+
+  const strength = V < 0.1 ? 'negligible' : V < 0.3 ? 'small to moderate' : V < 0.5 ? 'moderate to strong' : 'strong';
+  const lines = [
+    'N = ' + N + '   rows = ' + r + '   columns = ' + c,
+    'Chi-square statistic   = ' + chi2.toFixed(3),
+    'Degrees of freedom     = ' + df + '   (r-1)(c-1)',
+    'Critical value (5%)    = ' + crit.toFixed(3),
+    'p-value                = ' + pfmt(p),
+    "Cramer's V             = " + V.toFixed(3) + '   (' + strength + ')',
+    ''
+  ];
+  if (p < 0.05) lines.push('chi-square > critical value and p < 0.05: reject independence.', 'The two variables are statistically dependent (associated).');
+  else lines.push('chi-square < critical value and p >= 0.05: independence is not rejected.', 'The data show no significant association (this does not prove independence).');
+  if (minE < 5) lines.push('', 'Warning: the smallest expected count is ' + minE.toFixed(1) + ' (< 5), so the chi-square approximation may be poor.');
+  $('rep').textContent = lines.join('\n');
+  drawBars(rows, cols, O, R, C, N);
+}
+
+function drawBars(rows, cols, O, R, C, N) {
+  const cv = $('cv'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = 270;
+  cv.style.height = h + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#f2fbf6'; ctx.fillRect(0, 0, w, h);
+  const L = 40, Rm = 10, T = 12, B = 44, ph = h - T - B, pw = w - L - Rm;
+  const bars = rows.map((r, i) => ({ name: r, p: O[i].map(v => v / R[i]) })).concat([{ name: 'All', p: C.map(v => v / N) }]);
+  ctx.font = '10px "Poppins", "Segoe UI", sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#4d6b60'; ctx.strokeStyle = '#d4ece0';
+  for (let t = 0; t <= 4; t++) {
+    const y = T + ph * (1 - t / 4); ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(w - Rm, y); ctx.stroke();
+    ctx.fillText(25 * t + '%', L - 5, y + 3);
+  }
+  const bw = pw / bars.length;
+  bars.forEach((b, i) => {
+    let y0 = T + ph; const x = L + i * bw + bw * 0.15, wd = bw * 0.7;
+    b.p.forEach((v, j) => {
+      const hh = v * ph; y0 -= hh;
+      ctx.fillStyle = PAL[j % PAL.length]; ctx.fillRect(x, y0, wd, hh);
+      if (hh > 14) { ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText((100 * v).toFixed(0) + '%', x + wd / 2, y0 + hh / 2 + 3); }
+    });
+    ctx.fillStyle = '#0b3d2e'; ctx.textAlign = 'center';
+    ctx.fillText(b.name.length > 12 ? b.name.slice(0, 11) + '…' : b.name, x + wd / 2, h - B + 14);
+  });
+  ctx.textAlign = 'left'; let lx = L;
+  cols.forEach((c, j) => {
+    ctx.fillStyle = PAL[j % PAL.length]; ctx.fillRect(lx, h - 16, 9, 9);
+    ctx.fillStyle = '#0b3d2e'; ctx.fillText(c, lx + 13, h - 8); lx += 13 + ctx.measureText(c).width + 16;
+  });
+  ctx.strokeStyle = '#0b3d2e'; ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, T + ph); ctx.lineTo(w - Rm, T + ph); ctx.stroke();
+}
+
+$('go').addEventListener('click', compute);
+$('ds').addEventListener('change', loadPreset);
+$('nr').addEventListener('change', loadPreset);
+$('nc').addEventListener('change', loadPreset);
+let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(compute, 150); });
+loadPreset();
+</script>
+</body>
+</html>
